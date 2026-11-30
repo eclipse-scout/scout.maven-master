@@ -776,7 +776,7 @@
                   <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
                   <skip>${master_skip_npm_update}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>list</argument>
                     <argument>--recursive</argument>
                     <argument>--prod</argument> <!-- only runtime dependencies -->
@@ -836,7 +836,7 @@
                   </environmentVariables>
                   <skip>${master_skip_npm_build_prod}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>build:prod</argument>
                     <argument>--progress=false</argument>
@@ -860,7 +860,7 @@
                   </environmentVariables>
                   <skip>${master_skip_npm_build_dev}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>build:dev</argument>
                     <argument>--progress=false</argument>
@@ -928,7 +928,7 @@
                   </environmentVariables>
                   <skip>${master_skip_npm_test}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>test:ci</argument>
                     <argument>--junitReportDir=${master_npm_test_output_dir}</argument>
