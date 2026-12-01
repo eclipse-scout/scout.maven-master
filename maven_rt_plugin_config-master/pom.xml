@@ -685,11 +685,36 @@
                 <goals>
                   <goal>run</goal>
                 </goals>
-                <phase>process-sources</phase>
+                <phase>initialize</phase>
                 <configuration>
                   <exportAntProperties>true</exportAntProperties>
                   <target>
                     <available file="${npm_update_marker_file}" property="master_skip_npm_update" />
+                    <!-- the version scripts update all modules of the pnpm workspace: run them only once per build -->
+                    <condition property="master_skip_npm_version_snapshot_dependencies_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_snapshot_dependencies}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_snapshot_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_snapshot}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_release_dependencies_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_release_dependencies}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_release_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_release}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
                   </target>
                 </configuration>
               </execution>
@@ -961,7 +986,9 @@
                 </goals>
                 <phase>process-sources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_snapshot_dependencies}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_snapshot_dependencies_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
@@ -977,7 +1004,9 @@
                 </goals>
                 <phase>process-resources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_snapshot}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_snapshot_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
@@ -993,7 +1022,9 @@
                 </goals>
                 <phase>process-sources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_release_dependencies}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_release_dependencies_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <!-- DO NOT USE 'arguments' - we use here 'commandlineArgs' as 'master_npm_release_dependency_mapping' may contain multiple arguments -->
                   <commandlineArgs>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js version:release:dependencies ${master_npm_release_dependency_mapping} --workspaceRoot="${master_npm_workspace_dir}"</commandlineArgs>
@@ -1006,7 +1037,9 @@
                 </goals>
                 <phase>process-sources</phase> <!-- for release use process-source instead of resources. post-dependency is therefore executed BEFORE the pnpm update (in snapshot it is executed afterwards) -->
                 <configuration>
-                  <skip>${master_skip_npm_version_release}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_release_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
