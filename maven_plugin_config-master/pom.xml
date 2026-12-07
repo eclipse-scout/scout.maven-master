@@ -68,12 +68,22 @@
     <master_test_timeout>300</master_test_timeout>
     <master_test_jvmMemory>-Xms512m -Xmx2048m</master_test_jvmMemory>
     <master_test_remoteDebugPort>8000</master_test_remoteDebugPort>
-    <master_test_debugArgLine>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:${master_test_remoteDebugPort}</master_test_debugArgLine>
-    <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory}
-      -Dfile.encoding=${project.build.sourceEncoding}</master_test_argLine>
+    <!-- Set by the debug profile (-DdebugTests). Profiles are applied before ${...} interpolation, so the default is fine. -->
+    <master_test_debugArgLine />
+    <!--
+      Properties undefined at model build time (master_test_jacocoArgLine, master_test_mockitoAgentArgLine) stay as ${...} and are
+      resolved right before surefire/failsafe run, after the plugins have set them
+      (see https://maven.apache.org/surefire/maven-surefire-plugin/faq.html#late-property-evaluation).
+      Therefore, do NOT declare master_test_mockitoAgentArgLine (also, ANT cannot overwrite an already defined property).
+      Projects may define it (e.g. empty) to disable the Mockito agent.
+    -->
+    <!--suppress UnresolvedMavenProperty -->
+    <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory} ${master_test_mockitoAgentArgLine} ${master_test_debugArgLine}
+      -Dfile.encoding=${project.build.sourceEncoding}
+    </master_test_argLine>
 
     <!-- Javadoc Control -->
-    <master_javadoc_opts/>
+    <master_javadoc_opts />
   </properties>
 
   <build>
@@ -429,8 +439,8 @@
                 </excludes>
                 <searchTransitive>true</searchTransitive>
               </bannedDependencies>
-              <dependencyConvergence/>
-              <banDuplicatePomDependencyVersions/>
+              <dependencyConvergence />
+              <banDuplicatePomDependencyVersions />
               <!-- can't be used until all our modules use the root module as parent
                 <reactorModuleConvergence /> -->
               <requireSameVersions>
@@ -478,7 +488,7 @@
                     </goals>
                   </pluginExecutionFilter>
                   <action>
-                    <ignore/>
+                    <ignore />
                   </action>
                 </pluginExecution>
                 <pluginExecution>
@@ -491,7 +501,7 @@
                     </goals>
                   </pluginExecutionFilter>
                   <action>
-                    <ignore/>
+                    <ignore />
                   </action>
                 </pluginExecution>
                 <pluginExecution>
@@ -504,7 +514,7 @@
                     </goals>
                   </pluginExecutionFilter>
                   <action>
-                    <ignore/>
+                    <ignore />
                   </action>
                 </pluginExecution>
               </pluginExecutions>
@@ -527,6 +537,36 @@
     </pluginManagement>
 
     <plugins>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <!--
+            Sets master_test_mockitoAgentArgLine: Mockito as Java agent if mockito-core is a dependency of the project, empty otherwise.
+            antrun provides a property 'groupId:artifactId:type' with the file path for each dependency
+            (see https://maven.apache.org/plugins/maven-antrun-plugin/examples/classpaths.html).
+          -->
+          <execution>
+            <id>mockito-agent-argline</id>
+            <phase>process-test-classes</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <exportAntProperties>true</exportAntProperties>
+              <target>
+                <!--suppress UnresolvedMavenProperty -->
+                <condition property="master_test_mockitoAgentArgLine" value="-javaagent:&quot;${org.mockito:mockito-core:jar}&quot;" else="">
+                  <isset property="org.mockito:mockito-core:jar" />
+                </condition>
+                <!--suppress UnresolvedMavenProperty -->
+                <echo level="info" message="master_test_mockitoAgentArgLine=${master_test_mockitoAgentArgLine}" />
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
 
       <plugin>
         <groupId>org.cyclonedx</groupId>
@@ -707,8 +747,7 @@
         </property>
       </activation>
       <properties>
-        <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory} ${master_test_debugArgLine}
-          -Dfile.encoding=${project.build.sourceEncoding}</master_test_argLine>
+        <master_test_debugArgLine>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:${master_test_remoteDebugPort}</master_test_debugArgLine>
         <master_test_forkCount>1</master_test_forkCount>
       </properties>
     </profile>
