@@ -14,7 +14,7 @@
   <parent>
     <groupId>org.eclipse.scout</groupId>
     <artifactId>maven_plugin_config-master</artifactId>
-    <version>27.1.0-SNAPSHOT</version>
+    <version>27.1.0-mvi-SNAPSHOT</version>
     <relativePath>../maven_plugin_config-master</relativePath>
   </parent>
 
@@ -30,7 +30,7 @@
     <master_skip_npm_version_snapshot>true</master_skip_npm_version_snapshot>
     <master_skip_npm_version_release_dependencies>true</master_skip_npm_version_release_dependencies>
     <master_skip_npm_version_release>true</master_skip_npm_version_release>
-    <master_skip_karma_test>${master_webTest_skip}</master_skip_karma_test>
+    <master_skip_npm_test>${master_webTest_skip}</master_skip_npm_test>
     <master_skip_copy_webpack_build_output>false</master_skip_copy_webpack_build_output>
 
     <master_npm_workspace_dir>${project.basedir}</master_npm_workspace_dir>
@@ -40,7 +40,7 @@
     <master_node_options>${env.NODE_OPTIONS}</master_node_options>
     <master_nodeDownloadRoot>https://nodejs.org/dist/</master_nodeDownloadRoot>
     <master_npm_release_dependency_mapping />
-    <master_karma_output_dir>target/karma-reports</master_karma_output_dir>
+    <master_npm_test_output_dir>target/npm-test-reports</master_npm_test_output_dir>
 
     <sonar.exclusions>
       **/generated-sources/**,
@@ -685,11 +685,36 @@
                 <goals>
                   <goal>run</goal>
                 </goals>
-                <phase>process-sources</phase>
+                <phase>initialize</phase>
                 <configuration>
                   <exportAntProperties>true</exportAntProperties>
                   <target>
                     <available file="${npm_update_marker_file}" property="master_skip_npm_update" />
+                    <!-- the version scripts update all modules of the pnpm workspace: run them only once per build -->
+                    <condition property="master_skip_npm_version_snapshot_dependencies_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_snapshot_dependencies}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_snapshot_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_snapshot}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_release_dependencies_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_release_dependencies}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
+                    <condition property="master_skip_npm_version_release_effective" value="true" else="false">
+                      <or>
+                        <istrue value="${master_skip_npm_version_release}" />
+                        <isset property="master_skip_npm_update" />
+                      </or>
+                    </condition>
                   </target>
                 </configuration>
               </execution>
@@ -776,7 +801,7 @@
                   <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
                   <skip>${master_skip_npm_update}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>list</argument>
                     <argument>--recursive</argument>
                     <argument>--prod</argument> <!-- only runtime dependencies -->
@@ -836,7 +861,7 @@
                   </environmentVariables>
                   <skip>${master_skip_npm_build_prod}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>build:prod</argument>
                     <argument>--progress=false</argument>
@@ -860,7 +885,7 @@
                   </environmentVariables>
                   <skip>${master_skip_npm_build_dev}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>build:dev</argument>
                     <argument>--progress=false</argument>
@@ -888,9 +913,6 @@
                     <resource>
                       <directory>${basedir}/target/dist</directory>
                       <filtering>false</filtering>
-                      <excludes>
-                        <exclude>prod/cyclonedx/**/*</exclude>
-                      </excludes>
                     </resource>
                   </resources>
                 </configuration>
@@ -902,10 +924,10 @@
     </profile>
 
     <profile>
-      <id>npm-test-karma</id>
+      <id>npm-test</id>
       <activation>
         <file>
-          <exists>${basedir}/karma.conf.js</exists>
+          <exists>${basedir}/test.config.js</exists>
         </file>
       </activation>
       <build>
@@ -915,7 +937,7 @@
             <artifactId>exec-maven-plugin</artifactId>
             <executions>
               <execution>
-                <id>npm-test-karma</id>
+                <id>npm-test</id>
                 <goals>
                   <goal>exec</goal>
                 </goals>
@@ -926,13 +948,50 @@
                   <environmentVariables>
                     <PATH>${master_node_dir}${path.separator}${env.PATH}</PATH>
                   </environmentVariables>
-                  <skip>${master_skip_karma_test}</skip>
+                  <skip>${master_skip_npm_test}</skip>
                   <arguments>
-                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.cjs</argument>
+                    <argument>${master_node_modules_dir}/pnpm/bin/pnpm.mjs</argument>
                     <argument>run</argument>
                     <argument>test:ci</argument>
-                    <argument>--junitReporter.outputDir=${master_karma_output_dir}</argument>
+                    <argument>--junitReportDir=${master_npm_test_output_dir}</argument>
                   </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <!-- Karma has been replaced by jasmine-browser-runner (test.config.js): fail instead of silently skipping the JavaScript tests -->
+      <id>npm-test-karma-config</id>
+      <activation>
+        <file>
+          <exists>${basedir}/karma.conf.js</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>enforce-no-karma-config</id>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <skip>false</skip>
+                  <rules combine.self="override">
+                    <requireFilesDontExist>
+                      <message>Karma has been replaced by jasmine-browser-runner. Migrate the test configuration karma.conf.js to test.config.js and delete karma.conf.js, otherwise the JavaScript tests are not executed (see the Scout migration guide).</message>
+                      <files>
+                        <file>${basedir}/karma.conf.js</file>
+                      </files>
+                    </requireFilesDontExist>
+                  </rules>
                 </configuration>
               </execution>
             </executions>
@@ -961,7 +1020,9 @@
                 </goals>
                 <phase>process-sources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_snapshot_dependencies}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_snapshot_dependencies_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
@@ -977,7 +1038,9 @@
                 </goals>
                 <phase>process-resources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_snapshot}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_snapshot_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
@@ -993,7 +1056,9 @@
                 </goals>
                 <phase>process-sources</phase>
                 <configuration>
-                  <skip>${master_skip_npm_version_release_dependencies}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_release_dependencies_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <!-- DO NOT USE 'arguments' - we use here 'commandlineArgs' as 'master_npm_release_dependency_mapping' may contain multiple arguments -->
                   <commandlineArgs>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js version:release:dependencies ${master_npm_release_dependency_mapping} --workspaceRoot="${master_npm_workspace_dir}"</commandlineArgs>
@@ -1006,7 +1071,9 @@
                 </goals>
                 <phase>process-sources</phase> <!-- for release use process-source instead of resources. post-dependency is therefore executed BEFORE the pnpm update (in snapshot it is executed afterwards) -->
                 <configuration>
-                  <skip>${master_skip_npm_version_release}</skip>
+                  <!--Do NOT declare this property. It is computed by the execution 'check-pnpm-update' -->
+                  <!--suppress UnresolvedMavenProperty, MavenModelInspection -->
+                  <skip>${master_skip_npm_version_release_effective}</skip>
                   <executable>${master_node_dir}/node</executable>
                   <arguments>
                     <argument>${master_node_modules_dir}/@eclipse-scout/releng/bin/releng-scripts.js</argument>
