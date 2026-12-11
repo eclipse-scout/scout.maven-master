@@ -69,7 +69,9 @@
     <master_test_jvmMemory>-Xms512m -Xmx2048m</master_test_jvmMemory>
     <master_test_remoteDebugPort>8000</master_test_remoteDebugPort>
     <master_test_debugArgLine>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:${master_test_remoteDebugPort}</master_test_debugArgLine>
-    <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory}
+    <!-- Additional Java agents for tests, e.g. -javaagent:"${org.mockito:mockito-core:jar}" (dependency jar path properties are set by maven-dependency-plugin:properties) -->
+    <master_test_agentArgLine/>
+    <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory} ${master_test_agentArgLine}
       -Dfile.encoding=${project.build.sourceEncoding}</master_test_argLine>
 
     <!-- Javadoc Control -->
@@ -529,6 +531,23 @@
     <plugins>
 
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <!-- Provides the jar path of each dependency as property (e.g. ${org.mockito:mockito-core:jar}), used for master_test_agentArgLine -->
+          <execution>
+            <id>dependency-properties</id>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+            <configuration>
+              <skip>false</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
         <groupId>org.cyclonedx</groupId>
         <artifactId>cyclonedx-maven-plugin</artifactId>
         <executions>
@@ -707,7 +726,7 @@
         </property>
       </activation>
       <properties>
-        <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory} ${master_test_debugArgLine}
+        <master_test_argLine>${master_test_jacocoArgLine} ${master_test_jvmMemory} ${master_test_agentArgLine} ${master_test_debugArgLine}
           -Dfile.encoding=${project.build.sourceEncoding}</master_test_argLine>
         <master_test_forkCount>1</master_test_forkCount>
       </properties>
