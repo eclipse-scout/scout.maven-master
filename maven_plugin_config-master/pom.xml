@@ -41,6 +41,8 @@
     <master_signatureCheck_skip>${master_sanityCheck_skip}</master_signatureCheck_skip>
     <master_enforcerCheck_skip>${master_sanityCheck_skip}</master_enforcerCheck_skip>
     <master_cyclonedx_skip>false</master_cyclonedx_skip>
+    <!-- "none" unbinds makeAggregateBom -->
+    <master_cyclonedx_phase>package</master_cyclonedx_phase>
     <master_cyclonedx_version>1.6</master_cyclonedx_version>
     <master_cyclonedx_projectType>library</master_cyclonedx_projectType>
     <master_cyclonedx_excludeTestProject>true</master_cyclonedx_excludeTestProject>
@@ -533,7 +535,7 @@
         <artifactId>cyclonedx-maven-plugin</artifactId>
         <executions>
           <execution>
-            <phase>package</phase>
+            <phase>${master_cyclonedx_phase}</phase>
             <goals>
               <goal>makeAggregateBom</goal>
             </goals>
