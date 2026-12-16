@@ -539,36 +539,6 @@
     <plugins>
 
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-antrun-plugin</artifactId>
-        <executions>
-          <!--
-            Sets master_test_mockitoAgentArgLine: Mockito as Java agent if mockito-core is a dependency of the project, empty otherwise.
-            antrun provides a property 'groupId:artifactId:type' with the file path for each dependency
-            (see https://maven.apache.org/plugins/maven-antrun-plugin/examples/classpaths.html).
-          -->
-          <execution>
-            <id>mockito-agent-argline</id>
-            <phase>process-test-classes</phase>
-            <goals>
-              <goal>run</goal>
-            </goals>
-            <configuration>
-              <exportAntProperties>true</exportAntProperties>
-              <target>
-                <!--suppress UnresolvedMavenProperty -->
-                <condition property="master_test_mockitoAgentArgLine" value="-javaagent:&quot;${org.mockito:mockito-core:jar}&quot;" else="">
-                  <isset property="org.mockito:mockito-core:jar" />
-                </condition>
-                <!--suppress UnresolvedMavenProperty -->
-                <echo level="info" message="master_test_mockitoAgentArgLine=${master_test_mockitoAgentArgLine}" />
-              </target>
-            </configuration>
-          </execution>
-        </executions>
-      </plugin>
-
-      <plugin>
         <groupId>org.cyclonedx</groupId>
         <artifactId>cyclonedx-maven-plugin</artifactId>
         <executions>
@@ -673,6 +643,38 @@
           </execution>
         </executions>
       </plugin>
+
+      <!-- Keep last: the position determines the order of antrun executions in child projects relative to other plugins in the same phase. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-antrun-plugin</artifactId>
+        <executions>
+          <!--
+            Sets master_test_mockitoAgentArgLine: Mockito as Java agent if mockito-core is a dependency of the project, empty otherwise.
+            antrun provides a property 'groupId:artifactId:type' with the file path for each dependency
+            (see https://maven.apache.org/plugins/maven-antrun-plugin/examples/classpaths.html).
+          -->
+          <execution>
+            <id>mockito-agent-argline</id>
+            <phase>process-test-classes</phase>
+            <goals>
+              <goal>run</goal>
+            </goals>
+            <configuration>
+              <exportAntProperties>true</exportAntProperties>
+              <target>
+                <!--suppress UnresolvedMavenProperty -->
+                <condition property="master_test_mockitoAgentArgLine" value="-javaagent:&quot;${org.mockito:mockito-core:jar}&quot;" else="">
+                  <isset property="org.mockito:mockito-core:jar" />
+                </condition>
+                <!--suppress UnresolvedMavenProperty -->
+                <echo level="info" message="master_test_mockitoAgentArgLine=${master_test_mockitoAgentArgLine}" />
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+
     </plugins>
   </build>
 
