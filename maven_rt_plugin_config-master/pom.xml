@@ -758,6 +758,8 @@
                     <argument>install</argument>
                     <argument>--loglevel</argument>
                     <argument>error</argument>
+                    <argument>--allow-scripts</argument>
+                    <argument>pnpm</argument>
                     <argument>--prefix</argument>
                     <argument>${master_node_dir}</argument>
                     <argument>pnpm@${master_pnpm_version}</argument>
