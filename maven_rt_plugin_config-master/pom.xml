@@ -756,6 +756,7 @@
                   <arguments>
                     <argument>${master_node_modules_dir}/npm/bin/npm-cli.js</argument>
                     <argument>install</argument>
+                    <argument>--ignore-scripts</argument>
                     <argument>--loglevel</argument>
                     <argument>error</argument>
                     <argument>--prefix</argument>
